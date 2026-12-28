@@ -1,0 +1,30 @@
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 虚拟环境
+.venv/
+.venv1/
+venv/
+
+# 密钥和环境变量（绝对不能上传）
+.env
+*.env
+first_deepseek_env.env
+.streamlit/secrets.toml
+
+# 运行时数据库和向量库
+story_app.db
+chroma_db/
+chroma_db_*/
+temp_uploads/
+history_data/
+story_data/
+
+# 其他
+*.log
+.DS_Store
+
+history_titles.json
+knowledge00001.txt
+text
