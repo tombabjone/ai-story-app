@@ -32,9 +32,12 @@ class  Ca:
         self.hd = self.history_dir / "history_data"
         self.hd.mkdir(exist_ok=True)# exist_ok=True 表示如果文件夹已存在就不报错
 
-        self.session_id = session_id
-        #self.session_id = time.strftime("%Y%m%d_%H%M%S")
-        self.self_message = self.hd /f"{self.session_id}.json"
+        if session_id:
+            self.session_id = str(session_id)
+        else:
+            self.session_id = time.strftime("%Y%m%d_%H%M%S")
+
+        self.self_message = self.hd / f"{self.session_id}.json"
 
         # 6. 加载历史消息
         self.messages = self.load_messages()
@@ -62,7 +65,15 @@ class  Ca:
              },
         ]
         if self.self_message.exists() and self.self_message.stat().st_size > 0 :
-            return json.loads(self.self_message.read_text(encoding="utf-8"))
+            try:
+                msgs = json.loads(self.self_message.read_text(encoding="utf-8"))
+                if msgs and msgs[0].get("role") == "system":
+                    msgs[0]["content"] = self.system_prompt
+                else:
+                    msgs.insert(0, {"role": "system", "content": self.system_prompt})
+                return msgs
+            except Exception as e:
+                print(f"[警告] 读取历史消息失败: {e}")
         else:
             return df_message
 

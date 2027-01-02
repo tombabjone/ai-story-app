@@ -45,6 +45,14 @@ class StoryManager:
                     created_at TEXT NOT NULL,
                     FOREIGN KEY (story_id) REFERENCES stories(story_id) ON DELETE CASCADE
                 );
+                
+                CREATE TABLE IF NOT EXISTS story_memories(
+                     story_id TEXT PRIMARY KEY,
+                     plot_summary TEXT NOT NULL DEFAULT '',
+                     character_state TEXT NOT NULL DEFAULT '',
+                     updated_at TEXT NOT NULL,
+                     FOREIGN KEY (story_id) REFERENCES stories(story_id) ON DELETE CASCADE
+                )
                 """
             )
 
@@ -153,5 +161,51 @@ class StoryManager:
                 (story_id,)
             )
             return cur.rowcount >0
+
+
+    def get_story_memory(self,story_id):
+        """获取故事的长期记忆，没有则返回空"""
+        with self._get_conn() as conn:
+            row = conn.execute(
+                "SELECT plot_summary,character_state,updated_at "
+                "FROM story_memories WHERE story_id = ?",
+                (story_id,)
+            ).fetchone()
+            if not row:
+                return {
+                    "plot_summary":"",
+                    "character_state":"",
+                    "updated_at":""
+                }
+            return {
+                "plot_summary":row["plot_summary"],
+                "character_state":row["character_state"],
+                "updated_at":row["updated_at"]
+            }
+
+    def upsert_story_memory(self,story_id,plot_summary,character_state):
+        """新增或更新故事记忆"""
+        now = time.strftime("%Y-%m-%d %H:%M:%S")
+
+        with self._get_conn() as conn:
+            exists = conn.execute(
+                "SELECT 1 FROM stories WHERE story_id = ?", (story_id,)
+            ).fetchone()
+            if not exists:
+                return False
+
+            conn.execute(
+                """
+                INSERT INTO story_memories (story_id, plot_summary, character_state, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(story_id) DO UPDATE SET
+                    plot_summary = excluded.plot_summary,
+                    character_state = excluded.character_state,
+                    updated_at = excluded.updated_at
+                """,
+                (story_id, plot_summary, character_state, now)
+            )
+        return True
+
 
 

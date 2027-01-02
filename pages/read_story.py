@@ -34,6 +34,7 @@ st.divider()
 existing_text = ""
 assistant_count = 0
 
+recent_parts = []
 for idx, chapter in enumerate(chapters):
     role = chapter.get("role")
     content = chapter.get("content", "")
@@ -44,9 +45,12 @@ for idx, chapter in enumerate(chapters):
             st.divider()
         st.write(content)
         existing_text += content + "\n\n"
+        recent_parts.append(content)
     elif role == "user" and idx > 0:
         with st.expander(f"✍️ 续写指令 #{assistant_count}", expanded=False):
             st.caption(content)
+    # 只保留最近 2 段
+    recent_text = "\n\n".join(recent_parts[-2:])
 
 # 续写区域
 st.divider()
@@ -64,15 +68,26 @@ if continue_btn:
     if not instruction.strip():
         st.warning("请先输入接下来的剧情要求！")
     else:
+
+        memory = manager.get_story_memory(story["story_id"])
+        plot_summary = memory.get("plot_summary", "")
+        character_state = memory.get("character_state", "")
+
+        # 旧故事没摘要时的兜底：用最近正文
+        if not plot_summary and not character_state:
+            plot_summary = "（暂无摘要，请根据最近正文和角色卡继续）"
+
         generator = StoryGenerator()
         story_placeholder = st.empty()
         new_text = ""
 
         with st.spinner("正在续写，请稍候……"):
             for chunk in generator.continue_story(
-                existing_text=existing_text,
+                recent_text = recent_text,
                 user_instruction=instruction.strip(),
                 characters=character_context,
+                plot_summary=plot_summary,
+                character_state=character_state,
                 length="500字"
             ):
                 new_text += chunk
@@ -84,5 +99,22 @@ if continue_btn:
             user_prompt=instruction.strip(),
             ai_content=new_text
         )
+
+        # 增量更新长期记忆
+        with st.spinner("正在更新故事记忆……"):
+            new_memory = generator.update_memory(
+                old_summary=plot_summary,
+                old_character_state=character_state,
+                characters=character_context,
+                new_content=new_text
+            )
+            if new_memory:
+                manager.upsert_story_memory(
+                    story["story_id"],
+                    new_memory["plot_summary"],
+                    new_memory["character_state"]
+                )
         st.toast("✅ 新章节已保存！")
         st.rerun()
+
+

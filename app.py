@@ -42,7 +42,8 @@ with st.sidebar:
     if st.button("新建对话",use_container_width=True):
         st.session_state.ai = Ca(system_prompt = st.session_state.system_prompt)
         # 强制重新运行整个页面，清空聊天界面的旧渲染
-        st.switch_page("pages/chat.py")
+        #st.switch_page("pages/chat.py")
+        st.switch_page(chat_page)
         #st.rerun()
 
     #st.divider()  # 画一条分割线，把新建按钮和历史列表隔开

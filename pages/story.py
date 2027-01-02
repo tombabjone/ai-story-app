@@ -46,7 +46,7 @@ with st.container(border=True):
     st.subheader("🎭 故事背景与规则")
 
     theme = st.text_input("故事主题（例如：异世界的草原武士）", key="theme", value="一个性格粗狂的大叔异世界之旅")
-    style = st.selectbox("故事风格", ["热血","科幻", "悬疑", "搞笑", "温馨", "黑暗童话"], key="style",accept_new_options=True)
+    style = st.text_input("故事风格", key="style",value="黑色幽默")
     length = st.slider("故事大概字数", min_value=200, max_value=2000, value=500, step=100, key="length")
     cotn = st.text_area(
         label="故事大纲（可选，留空则 AI 自由发挥）",
@@ -62,8 +62,8 @@ with st.container(border=True):
         label="故事从哪个画面开始？",
         height=120,
         key="opening_scene",
-        placeholder="无名从草地上醒来，他自顾自的走到河边尿尿，嘴里抱怨这这什么鸟地方，怎么莫名其妙穿越了，骂骂咧咧的",
-        value="无名从草地上醒来，他自顾自的走到河边尿尿，嘴里抱怨这这什么鸟地方，怎么莫名其妙穿越了，骂骂咧咧的"
+        placeholder="无名从草地上醒来，望这蓝蓝的天空，鼻尖隐约传来泥土的芬芳，他有些愣神。大约十多分钟后，他有点绷不住的的吐槽，我去怎么穿越到这个鬼地方了",
+        value="无名从草地上醒来，望这蓝蓝的天空，鼻尖隐约传来泥土的芬芳，他有些愣神。大约十多分钟后，他有点绷不住的的吐槽，我去怎么穿越到这个鬼地方了"
     )
 
 # 4. 提交按钮
@@ -130,6 +130,20 @@ if submit_btn:
                 )
                 saved_id = manager.save_new_story(story_title, user_prompt, full_story)
                 st.success(f"✅ 故事已自动保存到书架！(ID: {saved_id})")
+
+                memory = generator.update_memory(
+                    old_summary="",
+                    old_character_state="",
+                    characters=characters_str,
+                    new_content=full_story
+                )
+                if memory:
+                    manager.upsert_story_memory(
+                        saved_id,
+                        memory["plot_summary"],
+                        memory["character_state"]
+                    )
+                    print("✅ 已生成初始故事记忆")
             except Exception as e:
                 st.error(f"保存失败: {e}")
 
